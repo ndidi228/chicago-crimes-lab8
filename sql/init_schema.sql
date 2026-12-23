@@ -117,8 +117,7 @@ CREATE TABLE staging.chicago_crimes_errors
     `raw_record_inserted_at` DateTime64(3, 'Europe/Moscow'),
     `record_inserted_at` DateTime64(3, 'Europe/Moscow') DEFAULT now64(3, 'Europe/Moscow'),
     `error_reason` LowCardinality(String),
--- Индексы для поиска ошибок по причине
--- и времени поступления исходной записи
+-- Индекс для поиска ошибок по причине
     INDEX idx_error_reason error_reason TYPE set(100) GRANULARITY 1
 )
 ENGINE = MergeTree
