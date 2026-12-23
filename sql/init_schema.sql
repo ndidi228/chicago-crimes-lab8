@@ -119,8 +119,7 @@ CREATE TABLE staging.chicago_crimes_errors
     `error_reason` LowCardinality(String),
 -- Индексы для поиска ошибок по причине
 -- и времени поступления исходной записи
-    INDEX idx_error_reason error_reason TYPE set(100) GRANULARITY 1,
-    INDEX idx_raw_record_inserted_at raw_record_inserted_at TYPE minmax GRANULARITY 1
+    INDEX idx_error_reason error_reason TYPE set(100) GRANULARITY 1
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(record_inserted_at)
