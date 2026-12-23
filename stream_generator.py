@@ -16,8 +16,8 @@ CSV_PATH = BASE_DIR / "datasets" / "chicago_crimes_full.csv"
 
 TOPIC = "chicago_crimes_stream"
 
+BATCH_SIZE = 1000
 SEND_INTERVAL = 0.5
-
 
 # Соответствие колонок CSV и таблицы Kafka Engine
 
@@ -46,7 +46,11 @@ FIELD_MAPPING = {
     "Location": "location"
 }
 
-
+def send_batch(proc, batch):
+    proc.stdin.write("".join(batch))
+    proc.stdin.flush()
+    batch.clear()
+    
 def main():
 
     parser = argparse.ArgumentParser()
@@ -85,7 +89,9 @@ def main():
         text=True,
         encoding="utf-8"
     )
-
+    
+    batch = []
+    
     total_count = 0
     valid_count = 0
     business_error_count = 0
@@ -97,7 +103,8 @@ def main():
     print(f"Файл: {CSV_PATH}", flush=True)
     print(f"Топик: {TOPIC}", flush=True)
     print(f"Начальная строка: {args.start_row}", flush=True)
-    print(f"Интервал: {SEND_INTERVAL} сек.", flush=True)
+    print(f"Размер батча: {BATCH_SIZE}", flush=True)
+    print(f"Пауза между батчами: {SEND_INTERVAL} сек.", flush=True)
     print("Для остановки нажмите Ctrl+C\n", flush=True)
 
     try:
@@ -154,13 +161,10 @@ def main():
 
                     message_type = "NORMAL"
 
-                # Передача сообщения в Kafka Producer.
-
-                proc.stdin.write(payload + "\n")
-                proc.stdin.flush()
+                # Добавляем сообщение в батч
+                batch.append(payload + "\n")
 
                 total_count += 1
-                last_row = i
 
                 if message_type == "JSON_ERROR":
                     json_error_count += 1
@@ -171,14 +175,19 @@ def main():
                 else:
                     valid_count += 1
 
-                print(
-                    f"[#{i}] [{message_type}] "
-                    f"ID={message['id']} "
-                    f"Category={message['primary_type']}",
-                    flush=True
-                )
+                # Отправляем накопленный батч
+                if len(batch) >= BATCH_SIZE:
+                    send_batch(proc, batch)
+                    last_row = i
 
-                time.sleep(SEND_INTERVAL)
+                    print(f"Передано до строки {last_row}", flush=True)
+
+                    time.sleep(SEND_INTERVAL)
+
+            # Отправляем остаток после окончания CSV
+            if batch:
+                send_batch(proc, batch)
+                last_row = i
 
     except KeyboardInterrupt:
 
@@ -193,8 +202,9 @@ def main():
 
         return_code = proc.wait()
 
-        print("\n=== ИТОГИ РАБОТЫ ===")
-        print(f"Передано Producer: {total_count}")
+        print("\nИТОГИ РАБОТЫ")
+        print(f"Подготовлено: {total_count}")
+        print(f"Передано в stdin: {last_row - args.start_row + 1}")
         print(f"Без внесённых ошибок: {valid_count}")
         print(f"Бизнес-ошибок: {business_error_count}")
         print(f"Битых JSON: {json_error_count}")
