@@ -266,7 +266,7 @@ with DAG(
 
     # --- 3. Проверка итогов через XCom ---
 
-        @task(task_id="check_results")
+    @task(task_id="check_results")
     def get_check_results(
         valid_rows: int,
         error_rows: int,
