@@ -153,12 +153,6 @@ with DAG(
                     inserted_at_start = '{param1}',
                     inserted_at_end = '{param2}'
                 )
-                WHERE id NOT IN
-                (
-                    SELECT id
-                    FROM storage.chicago_crimes_clean
-                )
-                LIMIT 1 BY id
                 SETTINGS max_partitions_per_insert_block = 300
             """
 
@@ -241,12 +235,6 @@ with DAG(
                     inserted_at_start = '{param1}',
                     inserted_at_end = '{param2}'
                 )
-                WHERE (_topic, _partition, _offset) NOT IN
-                (
-                    SELECT _topic, _partition, _offset
-                    FROM staging.chicago_crimes_errors
-                )
-                LIMIT 1 BY _topic, _partition, _offset
             """
 
             hook.run(insert_sql)
