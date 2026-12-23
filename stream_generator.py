@@ -87,7 +87,9 @@ def main():
         cmd,
         stdin=subprocess.PIPE,
         text=True,
-        encoding="utf-8"
+        encoding="utf-8",
+        start_new_session=True
+
     )
     
     batch = []
