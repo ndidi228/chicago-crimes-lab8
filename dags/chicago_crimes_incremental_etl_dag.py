@@ -77,8 +77,9 @@ with DAG(
             task_id="get_max_raw_inserted_at",
             conn_id=CLICKHOUSE_CONN_ID,
             sql="""
-                SELECT toString(max(record_inserted_at))
-                    AS max_raw_inserted_at
+                SELECT
+                    toString(max(record_inserted_at)) AS max_raw_inserted_at,
+                    count() AS raw_count
                 FROM staging.chicago_crimes_raw
                 WHERE record_inserted_at > greatest(
                     (
@@ -265,7 +266,7 @@ with DAG(
 
     # --- 3. Проверка итогов через XCom ---
 
-    @task(task_id="check_results")
+        @task(task_id="check_results")
     def get_check_results(
         valid_rows: int,
         error_rows: int,
@@ -277,47 +278,17 @@ with DAG(
             "inserted_errors": error_rows
         }
 
-        hook = ClickHouseHook(
-            clickhouse_conn_id=CLICKHOUSE_CONN_ID
-        )
-
-        ti = kwargs["ti"]
-
-        xcom_result = ti.xcom_pull(
+        # Получаем количество новых записей из Raw
+        xcom_result = kwargs["ti"].xcom_pull(
             task_ids="load_group.get_max_raw_inserted_at"
         )
+        raw_count = int(xcom_result[0][1])
 
-        param2 = xcom_result[0][0]
+        logging.info(f"Новых строк в Raw: {raw_count}. Итог загрузки: {summary}")
 
-        raw_count = hook.get_first(f"""
-            SELECT count()
-            FROM staging.chicago_crimes_raw
-            WHERE record_inserted_at <= '{param2}'
-        """)[0]
-
-        clean_count = hook.get_first(f"""
-            SELECT count()
-            FROM storage.chicago_crimes_clean
-            WHERE raw_record_inserted_at <= '{param2}'
-        """)[0]
-
-        errors_count = hook.get_first(f"""
-            SELECT count()
-            FROM staging.chicago_crimes_errors
-            WHERE raw_record_inserted_at <= '{param2}'
-        """)[0]
-
-        logging.info(f"Итог загрузки: {summary}")
-
-        logging.info(
-            f"Баланс записей: raw={raw_count}, "
-            f"clean={clean_count}, errors={errors_count}"
-        )
-
-        if raw_count != clean_count + errors_count:
+        # Проверяем баланс записей
+        if raw_count != valid_rows + error_rows:
             raise ValueError("Нарушен баланс записей!")
-
-        logging.info("Баланс записей соблюден.")
 
         return summary
 
