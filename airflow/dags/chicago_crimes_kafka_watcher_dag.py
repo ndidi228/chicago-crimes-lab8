@@ -36,8 +36,8 @@ with DAG(
         topics=["chicago_crimes_stream"],
         apply_function="chicago_kafka_callbacks.ignore_message",
         commit_cadence="end_of_operator",
-        max_messages=10000,
-        max_batch_size=50,
+        max_messages=600000,
+        max_batch_size=10000,
         poll_timeout=10,
     )
 
