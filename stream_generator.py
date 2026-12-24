@@ -4,7 +4,7 @@ import argparse
 import csv
 import json
 import subprocess
-import time
+# import time
 from pathlib import Path
 
 
@@ -17,7 +17,7 @@ CSV_PATH = BASE_DIR / "datasets" / "chicago_crimes_full.csv"
 TOPIC = "chicago_crimes_stream"
 
 BATCH_SIZE = 1000
-SEND_INTERVAL = 0.5
+# SEND_INTERVAL = 0.5
 
 # Соответствие колонок CSV и таблицы Kafka Engine
 
@@ -106,7 +106,7 @@ def main():
     print(f"Топик: {TOPIC}", flush=True)
     print(f"Начальная строка: {args.start_row}", flush=True)
     print(f"Размер батча: {BATCH_SIZE}", flush=True)
-    print(f"Пауза между батчами: {SEND_INTERVAL} сек.", flush=True)
+    # print(f"Пауза между батчами: {SEND_INTERVAL} сек.", flush=True)
     print("Для остановки нажмите Ctrl+C\n", flush=True)
 
     try:
@@ -184,7 +184,7 @@ def main():
 
                     print(f"Передано до строки {last_row}", flush=True)
 
-                    time.sleep(SEND_INTERVAL)
+                    # time.sleep(SEND_INTERVAL)
 
             # Отправляем остаток после окончания CSV
             if batch:
