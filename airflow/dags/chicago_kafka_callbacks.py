@@ -7,8 +7,9 @@ def any_message_exists(message):
 
 
 def ignore_message(message):
-    # Читаем сообщение и выводим информацию в лог
-    logging.info(
-        f"[Consumed] partition={message.partition()}, "
-        f"offset={message.offset()}"
-    )
+    # Логируем offset раз в 10000 смещений каждой партиции
+    if (message.offset() + 1) % 10000 == 0:
+        logging.info(
+            f"[Consumed] partition={message.partition()}, "
+            f"offset={message.offset()}"
+        )
