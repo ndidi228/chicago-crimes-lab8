@@ -25,7 +25,7 @@ with DAG(
         apply_function="chicago_kafka_callbacks.any_message_exists",
         poll_timeout=5,
         poll_interval=10,
-        commit_offset=True,
+        commit_offset=False,
     )
 
     # 2. Вычитываем и коммитим микро-батч сообщений
