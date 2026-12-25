@@ -37,7 +37,8 @@ docker exec -it kafka-kraft-single /opt/kafka/bin/kafka-topics.sh \
   "bootstrap.servers": "kafka:9092",
   "group.id": "airflow_kafka_watcher_group",
   "security.protocol": "PLAINTEXT",
-  "auto.offset.reset": "earliest"
+  "auto.offset.reset": "earliest",
+  "enable.auto.commit": false
 }
 
 
